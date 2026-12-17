@@ -18,6 +18,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 
+import tools.jackson.databind.json.JsonMapper;
+
 /**
  * Base for backend integration tests: the full app on a random port, a real PostgreSQL
  * (Testcontainers), and a {@link TestClock} standing in for "now", reset to {@link #START}
@@ -39,6 +41,7 @@ public abstract class ApiTest {
 	@Autowired
 	protected TestClock clock;
 
+	private final JsonMapper json = JsonMapper.builder().build();
 	private final CookieManager cookies = new CookieManager();
 	private final HttpClient http = HttpClient.newBuilder().cookieHandler(cookies).build();
 
@@ -67,6 +70,19 @@ public abstract class ApiTest {
 		return send(withCsrf(request(path)).POST(HttpRequest.BodyPublishers.noBody()));
 	}
 
+	/** POSTs with no body, sending the given CSRF token. */
+	protected HttpResponse<String> postWithCsrfToken(String path, CsrfToken token) throws Exception {
+		return send(request(path).header(token.headerName(), token.token()).POST(HttpRequest.BodyPublishers.noBody()));
+	}
+
+	/** The CSRF token the backend currently expects, from GET /api/auth/csrf. */
+	protected CsrfToken csrfToken() throws Exception {
+		return json.readValue(get("/api/auth/csrf").body(), CsrfToken.class);
+	}
+
+	protected record CsrfToken(String headerName, String token) {
+	}
+
 	protected HttpResponse<String> logIn(String username, String password) throws Exception {
 		return postForm("/api/auth/login", Map.of("username", username, "password", password));
 	}
@@ -75,10 +91,10 @@ public abstract class ApiTest {
 		return logIn(AUTHOR_USERNAME, AUTHOR_PASSWORD);
 	}
 
+	/** Sends the current CSRF token in the header the backend names, like the frontend does. */
 	private HttpRequest.Builder withCsrf(HttpRequest.Builder request) throws Exception {
-		var csrf = get("/api/auth/csrf");
-		var token = csrf.body().replaceAll(".*\"token\"\\s*:\\s*\"([^\"]+)\".*", "$1");
-		return request.header("X-CSRF-TOKEN", token);
+		var token = csrfToken();
+		return request.header(token.headerName(), token.token());
 	}
 
 	private HttpRequest.Builder request(String path) {

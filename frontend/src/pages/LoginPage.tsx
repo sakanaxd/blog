@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { logIn } from '../api/auth'
+import { loginRedirectTarget } from '../auth/loginRedirect'
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -16,8 +17,7 @@ export function LoginPage() {
     try {
       const me = await logIn(String(form.get('username')), String(form.get('password')))
       if (me) {
-        const from = (location.state as { from?: string } | null)?.from
-        navigate(from ?? '/admin', { replace: true })
+        navigate(loginRedirectTarget(location.state), { replace: true })
         return
       }
       setError('Wrong username or password.')

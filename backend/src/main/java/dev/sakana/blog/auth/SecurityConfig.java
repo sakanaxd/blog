@@ -42,7 +42,7 @@ class SecurityConfig {
 						.loginProcessingUrl("/api/auth/login")
 						.successHandler((request, response, authentication) -> {
 							response.setContentType("application/json");
-							json.writeValue(response.getOutputStream(), AuthController.meOf(authentication));
+							json.writeValue(response.getOutputStream(), Me.of(authentication));
 						})
 						.failureHandler((request, response, exception) -> response.sendError(HttpStatus.UNAUTHORIZED.value())))
 				.logout(logout -> logout

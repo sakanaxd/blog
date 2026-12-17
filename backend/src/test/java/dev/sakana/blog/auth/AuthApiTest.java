@@ -20,15 +20,17 @@ class AuthApiTest extends ApiTest {
 		assertThat(get("/api/health").statusCode()).isEqualTo(200);
 	}
 
+	private static final String AUTHOR_ME = "{\"username\":\"author\",\"role\":\"AUTHOR\"}";
+
 	@Test
 	void theAuthorCanLogInWithTheConfiguredCredentialsAndSeeWhoTheyAre() throws Exception {
 		var login = logInAsAuthor();
 
 		assertThat(login.statusCode()).isEqualTo(200);
-		assertThat(login.body()).isEqualToIgnoringWhitespace("{\"username\":\"author\",\"role\":\"AUTHOR\"}");
+		assertThat(login.body()).isEqualToIgnoringWhitespace(AUTHOR_ME);
 		var me = get("/api/auth/me");
 		assertThat(me.statusCode()).isEqualTo(200);
-		assertThat(me.body()).isEqualToIgnoringWhitespace("{\"username\":\"author\",\"role\":\"AUTHOR\"}");
+		assertThat(me.body()).isEqualToIgnoringWhitespace(AUTHOR_ME);
 	}
 
 	@Test
@@ -47,6 +49,24 @@ class AuthApiTest extends ApiTest {
 				.filter(header -> header.startsWith("JSESSIONID=")).findFirst();
 		assertThat(sessionCookie).hasValueSatisfying(header -> assertThat(header)
 				.contains("HttpOnly").containsIgnoringCase("SameSite=Lax"));
+	}
+
+	@Test
+	void loggingInGivesANewSessionId() throws Exception {
+		get("/api/auth/csrf");
+		var before = cookie("JSESSIONID").getValue();
+
+		logInAsAuthor();
+
+		assertThat(cookie("JSESSIONID").getValue()).isNotEqualTo(before);
+	}
+
+	@Test
+	void aCsrfTokenFromBeforeLoginNoLongerWorksAfterIt() throws Exception {
+		var tokenBeforeLogin = csrfToken();
+		logInAsAuthor();
+
+		assertThat(postWithCsrfToken("/api/admin/anything", tokenBeforeLogin).statusCode()).isEqualTo(403);
 	}
 
 	@Test

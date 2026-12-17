@@ -13,7 +13,7 @@ async function logIn(username: string, password: string) {
 }
 
 describe('Author login', () => {
-  it('sends a logged-out visitor from an admin page to the login page', async () => {
+  it('sends anyone not logged in from an admin page to the login page', async () => {
     server.use(...fakeAuthBackend({ loggedIn: false }))
 
     renderApp('/admin')
@@ -47,6 +47,15 @@ describe('Author login', () => {
     renderApp('/admin')
 
     expect(await screen.findByText(/logged in as author/i)).toBeInTheDocument()
+  })
+
+  it('keeps a logged-in account that is not the Author out of admin pages', async () => {
+    server.use(...fakeAuthBackend({ loggedIn: true, role: 'COMMENTER' }))
+
+    renderApp('/admin')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/only the author/i)
+    expect(screen.queryByRole('heading', { name: /admin/i })).not.toBeInTheDocument()
   })
 
   it('logs the Author out and back to the login page', async () => {

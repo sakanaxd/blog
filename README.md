@@ -28,7 +28,7 @@ Settings (environment variables or a `.env` file next to `docker-compose.yml`):
 | `DB_PASSWORD`  | `blog`  | Database password (change it in production)   |
 | `AUTHOR_USERNAME` | (none) | Author login, used only to create the account on first start |
 | `AUTHOR_PASSWORD` | (none) | Author password, used only on first start      |
-| `COOKIE_SECURE` | `false` | Set to `true` when the site is served over HTTPS, so the session cookie is only sent over HTTPS |
+| `COOKIE_SECURE` | `false` | **Set to `true` in production behind HTTPS**, so the session cookie is never sent over plain HTTP |
 
 ## Develop
 
@@ -70,5 +70,5 @@ cd frontend && npm run typecheck
 
 ### Test seams
 
-- **Backend: the HTTP API.** Tests extend `ApiTest`: the full app on a random port against real PostgreSQL, called over HTTP. "Now" comes from the app's `Clock` bean; tests control it through `TestClock` (`setTo`, `advance`). Production code must read time only through that bean (ADR-0002).
+- **Backend: the HTTP API.** Tests extend `ApiTest`: the full app on a random port against real PostgreSQL, called over HTTP. "Now" comes from the app's `Clock` bean; tests control it through `TestClock` (`setTo`, `advance`). Production code must read time only through that bean (ADR-0002). The one exception to "HTTP only": a requirement about how data is *stored* that the API can't show (such as passwords being hashed) may be checked by reading the table, with a comment saying why.
 - **Frontend: whole pages.** Vitest + React Testing Library render a page; the HTTP layer is faked with MSW (`src/test/server.ts`). Each test registers its handlers with `server.use(...)`, and any request without a handler fails the test. Fakes that mirror backend behaviour (such as `fakeAuthBackend`) live in `src/test/`. `renderApp(path)` renders the whole app at a route.
