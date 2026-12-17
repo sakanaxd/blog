@@ -5,22 +5,22 @@ import App from './App'
 import { server } from './test/server'
 
 describe('App', () => {
-  it('shows the backend status loaded from the API', async () => {
-    // Shape matches the backend's GET /api/status (see StatusApiTest).
+  it('shows that the backend is up loaded from the API', async () => {
+    // Shape matches the backend's GET /api/health (see HealthApiTest).
     server.use(
-      http.get('/api/status', () =>
-        HttpResponse.json({ status: 'ok', time: '2026-01-01T09:05:00Z', schemaVersion: '1' }),
+      http.get('/api/health', () =>
+        HttpResponse.json({ time: '2026-01-01T09:05:00Z', schemaVersion: '1' }),
       ),
     )
 
     render(<App />)
 
-    expect(await screen.findByText(/backend: ok/i)).toBeInTheDocument()
+    expect(await screen.findByText(/backend: up/i)).toBeInTheDocument()
     expect(screen.getByText(/schema version 1/i)).toBeInTheDocument()
   })
 
   it('says so when the backend cannot be reached', async () => {
-    server.use(http.get('/api/status', () => HttpResponse.error()))
+    server.use(http.get('/api/health', () => HttpResponse.error()))
 
     render(<App />)
 

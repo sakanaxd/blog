@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
-import { fetchStatus, type Status } from './api/status'
+import { fetchHealth, type Health } from './api/health'
 
-type State = { kind: 'loading' } | { kind: 'ok'; status: Status } | { kind: 'error' }
+type State = { kind: 'loading' } | { kind: 'up'; health: Health } | { kind: 'unreachable' }
 
 function App() {
   const [state, setState] = useState<State>({ kind: 'loading' })
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchStatus(controller.signal)
-      .then((status) => setState({ kind: 'ok', status }))
+    fetchHealth(controller.signal)
+      .then((health) => setState({ kind: 'up', health }))
       .catch(() => {
-        if (!controller.signal.aborted) setState({ kind: 'error' })
+        if (!controller.signal.aborted) setState({ kind: 'unreachable' })
       })
     return () => controller.abort()
   }, [])
@@ -20,16 +20,16 @@ function App() {
     <main>
       <h1>Blog</h1>
       {state.kind === 'loading' && <p>Checking backend…</p>}
-      {state.kind === 'ok' && (
+      {state.kind === 'up' && (
         <>
-          <p>Backend: {state.status.status}</p>
+          <p>Backend: up</p>
           <p>
-            Schema version {state.status.schemaVersion ?? 'none'} · server time{' '}
-            {new Date(state.status.time).toLocaleString()}
+            Schema version {state.health.schemaVersion ?? 'none'} · server time{' '}
+            {new Date(state.health.time).toLocaleString()}
           </p>
         </>
       )}
-      {state.kind === 'error' && <p role="alert">Backend unreachable</p>}
+      {state.kind === 'unreachable' && <p role="alert">Backend unreachable</p>}
     </main>
   )
 }

@@ -3,7 +3,7 @@
 A personal blog: one Author writes Posts that anyone can read. See `GLOSSARY.md` for the domain language and `docs/adr/` for key decisions.
 
 - `frontend/`: React + TypeScript single-page app (Vite)
-- `backend/`: one Spring Boot application, Java 21 (ADR-0001)
+- `backend/`: one Spring Boot 4 application, Java 21 (ADR-0001). The spec (#1) said Spring Boot 3; 3.x is past open-source support, so the project starts on 4.x.
 - `docker-compose.yml`: PostgreSQL, backend, and nginx serving the frontend and proxying `/api`
 
 ## Run the whole stack
@@ -14,7 +14,7 @@ Requires Docker with Compose.
 docker compose up -d --build
 ```
 
-Open http://localhost:8080. Data lives in the `db-data` volume and survives `docker compose down` (but not `down -v`).
+Open http://localhost:8080; `/api/health` shows the backend is up and which schema version is applied. Data lives in the `db-data` volume and survives `docker compose down` (but not `down -v`).
 
 Settings (environment variables or a `.env` file next to `docker-compose.yml`):
 
@@ -34,6 +34,8 @@ docker compose up -d db                  # PostgreSQL on localhost:5433
 cd backend && ./mvnw spring-boot:run     # API on localhost:8080
 cd frontend && npm install && npm run dev  # Vite proxies /api to localhost:8080
 ```
+
+Set `API_URL` to point the Vite proxy elsewhere. Stop the full Compose stack first, or set `WEB_PORT`, since both default to port 8080.
 
 Alternatively, `TestBlogApplication` (in the backend's test sources) runs the backend against a throwaway Testcontainers PostgreSQL.
 
