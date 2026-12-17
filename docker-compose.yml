@@ -23,6 +23,11 @@ services:
       DB_URL: jdbc:postgresql://db:5432/blog
       DB_USER: ${DB_USER:-blog}
       DB_PASSWORD: ${DB_PASSWORD:-blog}
+      # Used only on first start, to create the Author account.
+      AUTHOR_USERNAME: ${AUTHOR_USERNAME:-}
+      AUTHOR_PASSWORD: ${AUTHOR_PASSWORD:-}
+      # Set to true when the site is served over HTTPS.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     depends_on:
       db:
         condition: service_healthy

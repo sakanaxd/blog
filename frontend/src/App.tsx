@@ -1,36 +1,18 @@
-import { useEffect, useState } from 'react'
-import { fetchHealth, type Health } from './api/health'
-
-type State = { kind: 'loading' } | { kind: 'up'; health: Health } | { kind: 'unreachable' }
+import { Route, Routes } from 'react-router'
+import { RequireAuthor } from './auth/RequireAuthor'
+import { AdminHomePage } from './pages/AdminHomePage'
+import { HomePage } from './pages/HomePage'
+import { LoginPage } from './pages/LoginPage'
 
 function App() {
-  const [state, setState] = useState<State>({ kind: 'loading' })
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetchHealth(controller.signal)
-      .then((health) => setState({ kind: 'up', health }))
-      .catch(() => {
-        if (!controller.signal.aborted) setState({ kind: 'unreachable' })
-      })
-    return () => controller.abort()
-  }, [])
-
   return (
-    <main>
-      <h1>Blog</h1>
-      {state.kind === 'loading' && <p>Checking backend…</p>}
-      {state.kind === 'up' && (
-        <>
-          <p>Backend: up</p>
-          <p>
-            Schema version {state.health.schemaVersion ?? 'none'} · server time{' '}
-            {new Date(state.health.time).toLocaleString()}
-          </p>
-        </>
-      )}
-      {state.kind === 'unreachable' && <p role="alert">Backend unreachable</p>}
-    </main>
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/admin" element={<RequireAuthor />}>
+        <Route index element={<AdminHomePage />} />
+      </Route>
+    </Routes>
   )
 }
 
